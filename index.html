@@ -1,151 +1,136 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-    <title>Radioactive Decay Model</title>
-    <style>
-        body {
-            font-family: Arial, sans-serif;
-            margin: 20px;
-            background-color: #f0f8ff;
-        }
-        h1 {
-            text-align: center;
-        }
-        form {
-            max-width: 600px;
-            margin: 0 auto 20px auto;
-            padding: 20px;
-            background-color: #fff;
-            border-radius: 8px;
-            box-shadow: 0 0 10px rgba(0,0,0,0.1);
-        }
-        label {
-            display: block;
-            margin-top: 10px;
-        }
-        input[type="number"] {
-            width: 100%;
-            padding: 8px;
-            margin-top: 4px;
-            box-sizing: border-box;
-        }
-        button {
-            margin-top: 15px;
-            padding: 10px 20px;
-            background-color: #007bff;
-            border: none;
-            color: #fff;
-            border-radius: 4px;
-            cursor: pointer;
-        }
-        button:hover {
-            background-color: #0069d9;
-        }
-        #chartContainer {
-            max-width: 900px;
-            margin: 40px auto;
-        }
-    </style>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Radioactive Decay</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    background-color: #fff;
+    padding: 20px;
+    font-size: 14px;
+  }
+
+  h1 {
+    text-align: center;
+  }
+
+  form {
+    margin-bottom: 20px;
+  }
+
+  label {
+    display: block;
+    margin-top: 10px;
+  }
+
+  input[type="number"] {
+    width: 100px;
+  }
+
+  button {
+    margin-top: 10px;
+  }
+
+  #chartContainer {
+    width: 600px;
+    height: 400px;
+  }
+</style>
 </head>
 <body>
-    <h1>Radioactive Decay Simulation</h1>
-    <form id="decayForm">
-        <label>
-            Initial Amount:
-            <input type="number" id="initialAmount" value="1000" step="any" required />
-        </label>
-        <label>
-            Decay Constant (λ):
-            <input type="number" id="decayConstant" value="0.001" step="any" required />
-        </label>
-        <label>
-            Total Time:
-            <input type="number" id="totalTime" value="5000" step="any" required />
-        </label>
-        <label>
-            Number of Points:
-            <input type="number" id="numPoints" value="100" step="1" required />
-        </label>
-        <button type="submit">Generate Decay Data</button>
-    </form>
+<h1>Radioactive Decay</h1>
+<form id="myForm">
+  <label>
+    Initial Amount:
+    <input type="number" id="initial" value="1000" step="any" />
+  </label>
+  <label>
+    Decay Constant (λ):
+    <input type="number" id="lambda" value="0.001" step="any" />
+  </label>
+  <label>
+    Total Time:
+    <input type="number" id="time" value="5000" step="any" />
+  </label>
+  <label>
+    Number of Points:
+    <input type="number" id="points" value="100" step="1" />
+  </label>
+  <button type="submit">Go</button>
+</form>
 
-    <div id="chartContainer">
-        <canvas id="decayChart"></canvas>
-    </div>
+<canvas id="myChart"></canvas>
 
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <script>
-        const form = document.getElementById('decayForm');
-        const ctx = document.getElementById('decayChart').getContext('2d');
-        let chart = null;
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+  const form = document.getElementById('myForm');
+  const ctx = document.getElementById('myChart').getContext('2d');
+  let chart = null;
 
-        function generateDecayData(initialAmount, decayConstant, totalTime, numPoints) {
-            const times = [];
-            const amounts = [];
-            const step = totalTime / (numPoints - 1);
-            for (let i = 0; i < numPoints; i++) {
-                const t = i * step;
-                const amount = initialAmount * Math.exp(-decayConstant * t);
-                times.push(t);
-                amounts.push(amount);
-            }
-            return { times, amounts };
+  function generateData(initial, lambda, totalTime, points) {
+    const dataPoints = { times: [], amounts: [] };
+    const step = totalTime / (points - 1);
+    for (let i = 0; i < points; i++) {
+      const t = i * step;
+      const amount = initial * Math.exp(-lambda * t);
+      dataPoints.times.push(t);
+      dataPoints.amounts.push(amount);
+    }
+    return dataPoints;
+  }
+
+  function plot(data) {
+    if (chart) chart.destroy();
+    chart = new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: data.times,
+        datasets: [{
+          label: 'Remaining Amount',
+          data: data.amounts,
+          borderColor: 'black',
+          backgroundColor: 'rgba(0,0,0,0.1)',
+          fill: true,
+          pointRadius: 2,
+        }]
+      },
+      options: {
+        responsive: true,
+        plugins: {
+          legend: { display: false },
+          title: {
+            display: true,
+            text: 'Decay over Time'
+          }
+        },
+        scales: {
+          x: {
+            title: { display: true, text: 'Time (units)' }
+          },
+          y: {
+            title: { display: true, text: 'Amount' },
+            beginAtZero: true
+          }
         }
+      }
+    });
+  }
 
-        function plotDecay(times, amounts) {
-            if (chart) {
-                chart.destroy();
-            }
-            chart = new Chart(ctx, {
-                type: 'line',
-                data: {
-                    labels: times,
-                    datasets: [{
-                        label: 'Remaining Amount',
-                        data: amounts,
-                        borderColor: 'rgba(75, 192, 192, 1)',
-                        backgroundColor: 'rgba(75, 192, 192, 0.2)',
-                        fill: true,
-                        tension: 0.1,
-                        pointRadius: 2,
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    scales: {
-                        x: {
-                            title: {
-                                display: true,
-                                text: 'Time'
-                            }
-                        },
-                        y: {
-                            title: {
-                                display: true,
-                                text: 'Remaining Amount'
-                            }
-                        }
-                    }
-                }
-            });
-        }
+  form.addEventListener('submit', function(e) {
+    e.preventDefault();
+    const initial = parseFloat(document.getElementById('initial').value);
+    const lambda = parseFloat(document.getElementById('lambda').value);
+    const totalTime = parseFloat(document.getElementById('time').value);
+    const points = parseInt(document.getElementById('points').value, 10);
+    const data = generateData(initial, lambda, totalTime, points);
+    plot(data);
+  });
 
-        form.addEventListener('submit', function(e) {
-            e.preventDefault();
-            const initialAmount = parseFloat(document.getElementById('initialAmount').value);
-            const decayConstant = parseFloat(document.getElementById('decayConstant').value);
-            const totalTime = parseFloat(document.getElementById('totalTime').value);
-            const numPoints = parseInt(document.getElementById('numPoints').value, 10);
-
-            const { times, amounts } = generateDecayData(initialAmount, decayConstant, totalTime, numPoints);
-            plotDecay(times, amounts);
-        });
-
-        window.onload = () => {
-            document.querySelector('#decayForm').dispatchEvent(new Event('submit'));
-        };
-    </script>
+  window.onload = () => {
+    form.dispatchEvent(new Event('submit'));
+  };
+</script>
 </body>
 </html>
